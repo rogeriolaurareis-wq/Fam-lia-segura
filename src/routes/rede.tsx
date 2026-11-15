@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { CheckCircle2, Phone, ShieldPlus, Trash2 } from "lucide-react";
+import { CheckCircle2, MessageSquare, Phone, ShieldPlus, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { AddButton, ConfirmDialog, DL, EmptyState, FormActions, Note, PageHeader, Ready, RecordActions, RecordCard, Section, Tag, fmtDate } from "@/components/fs/page";
@@ -9,8 +9,9 @@ import { CheckInDialog, EmergencyNumbers } from "@/components/fs/CheckInDialog";
 import { CHECKIN_KIND_LABEL, checkInStatusLabel } from "@/lib/domain/checkin";
 import { countLinks } from "@/lib/domain/links";
 import { hasErrors, normalizePhone, validateContact, type Errs } from "@/lib/domain/validate";
-import type { Contact } from "@/lib/domain/types";
+import type { Contact, Person } from "@/lib/domain/types";
 import { newId, nowIso, useStore } from "@/lib/storage/store";
+import { AccountReference } from "@/components/fs/AccountReference";
 import { pageHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/rede")({
@@ -46,6 +47,7 @@ function NetworkPage() {
       <PageHeader code="M04" title="Rede e check-in" description="Pessoas para quem ligar e um registro local de como vocês estão." />
       <Ready>
         <div className="space-y-6">
+          <AccountReference />
           <Section title="Check-in" description="Registra no histórico deste aparelho, com data e hora.">
             <div className="grid gap-3 sm:grid-cols-2">
               <Button variant="safe" size="lg" onClick={() => setKind("ok")}>
@@ -93,6 +95,10 @@ function NetworkPage() {
             )}
           </Section>
 
+          <Section title="Vínculos das pessoas" description="Defina aqui a relação, o responsável e o contato de emergência de cada pessoa da sua casa.">
+            {data.people.length ? data.people.map(p => <PersonLinks key={p.id} person={p} people={data.people} contacts={data.contacts} onSave={next => upsert("people", { ...next, updatedAt: nowIso() })} />) : <p>Cadastre primeiro as pessoas em Minha família.</p>}
+          </Section>
+
           <Section title="Contatos" actions={<AddButton onClick={() => setEditing(newContact())}>Adicionar contato</AddButton>}>
             {contacts.length === 0 ? (
               <EmptyState icon={<Phone />} title="Nenhum contato" text="Cadastre pessoas de confiança para ligar em uma emergência." action={<AddButton onClick={() => setEditing(newContact())}>Adicionar contato</AddButton>} />
@@ -111,21 +117,22 @@ function NetworkPage() {
                     }
                     actions={
                       <div className="flex flex-wrap gap-2">
-                        <Button asChild variant="info" size="sm">
+                        {c.phone && <Button asChild variant="info" size="sm">
                           <a href={`tel:${normalizePhone(c.phone)}`} aria-label={`Abrir discador para ${c.name}`}>
                             <Phone aria-hidden /> Ligar {c.phone}
                           </a>
-                        </Button>
+                        </Button>}
+                        {c.phone && <Button asChild variant="outline" size="sm"><a href={`sms:${normalizePhone(c.phone)}?body=${encodeURIComponent("Família Segura: preciso de ajuda. Entre em contato comigo.")}`}><MessageSquare aria-hidden />Preparar SMS</a></Button>}
                         <RecordActions name={c.name} onEdit={() => setEditing(c)} onDelete={() => remove("contacts", c.id)} linkedCount={countLinks(data, "contacts", c.id)} />
                       </div>
                     }
                   >
-                    <DL items={[["Observações", c.notes]]} />
+                    <DL items={[["Telefone", c.phone || "Telefone não cadastrado — edite o contato"], ["ID do app (não verificado)", c.appAccountId ?? ""], ["Endereço / referência", c.address ?? ""], ["Observações", c.notes]]} />
                   </RecordCard>
                 ))}
               </div>
             )}
-            <p className="mt-4 text-sm text-muted-foreground">“Ligar” só abre o discador do aparelho. Isso não confirma que a chamada foi feita ou atendida.</p>
+            <p className="mt-4 text-sm text-muted-foreground">“Ligar” abre o discador. “Preparar SMS” abre uma mensagem preenchida: você confirma o envio no celular. SMS pode ter custo da operadora. Não existe envio automático ou confirmação de entrega nesta versão.</p>
           </Section>
 
           <Section title="Serviços públicos de emergência">
@@ -147,7 +154,7 @@ function ContactForm({ initial, onSave, onCancel }: { initial: Contact; onSave: 
     e.preventDefault();
     const errs = validateContact(c);
     setErrors(errs);
-    if (!hasErrors(errs)) onSave({ ...c, name: c.name.trim(), phone: c.phone.trim() });
+    if (!hasErrors(errs)) onSave({ ...c, name: c.name.trim(), phone: c.phone.trim(), appAccountId: c.appAccountId?.trim().toUpperCase() ?? "" });
   };
   return (
     <form onSubmit={submit} noValidate className="space-y-6">
@@ -157,6 +164,8 @@ function ContactForm({ initial, onSave, onCancel }: { initial: Contact; onSave: 
         <div className="grid gap-5 sm:grid-cols-2">
           <TextField label="Nome" value={c.name} onChange={(v) => set("name", v)} error={errors.name} maxLength={80} />
           <TextField label="Telefone com DDD" type="tel" inputMode="tel" value={c.phone} onChange={(v) => set("phone", v)} error={errors.phone} maxLength={25} />
+          <TextField label="ID da conta no app" optional hint="Referência da outra residência. Informar um ID não conecta contas, não autentica e não libera dados." value={c.appAccountId ?? ""} onChange={v => set("appAccountId", v.toUpperCase())} error={errors.appAccountId} maxLength={27} />
+          <TextField label="Endereço ou referência do contato" optional value={c.address ?? ""} onChange={v => set("address", v)} />
           <TextField label="Relação" optional hint="Ex.: vizinha, tio, síndico" value={c.relation} onChange={(v) => set("relation", v)} />
           <SelectField
             label="Prioridade"
@@ -176,4 +185,24 @@ function ContactForm({ initial, onSave, onCancel }: { initial: Contact; onSave: 
       <FormActions onCancel={onCancel} />
     </form>
   );
+}
+
+function PersonLinks({ person, people, contacts, onSave }: { person: Person; people: Person[]; contacts: Contact[]; onSave: (p: Person) => boolean }) {
+  const [p, setP] = useState(person);
+  const [saved, setSaved] = useState(false);
+  const [phoneError, setPhoneError] = useState("");
+  const change = (changes: Partial<Person>) => { setP(prev => ({ ...prev, ...changes })); setSaved(false); };
+  return <form className="mb-4 space-y-4 rounded-xl border p-4" onSubmit={e => { e.preventDefault(); if (p.phone && !/^\+?[\d\s().-]+$/.test(p.phone) || p.phone && (normalizePhone(p.phone).replace("+", "").length < 10 || normalizePhone(p.phone).replace("+", "").length > 15)) { setPhoneError("Informe telefone com DDD, de 10 a 15 dígitos, ou deixe em branco."); return; } setPhoneError(""); setSaved(onSave(p)); }}>
+    <h3 className="text-lg font-bold">{person.name}</h3>
+    <div className="grid gap-4 sm:grid-cols-2">
+      <TextField label={`Telefone de ${person.name}`} optional type="tel" inputMode="tel" value={p.phone ?? ""} onChange={phone => change({ phone })} hint="Número com DDD. Não é necessário para dependentes sem celular." error={phoneError} />
+      <TextField label={`Vínculo de ${person.name}`} optional hint="Ex.: mãe, filho, avó, amigo" value={p.relation} onChange={relation => change({ relation })} />
+      <SelectField label={`Responsável por ${person.name}`} optional value={p.responsibleId ?? ""} placeholder="Nenhum" options={people.filter(o => o.id !== p.id).map(o => ({ value: o.id, label: o.name }))} onChange={v => change({ responsibleId: v || null })} />
+      <SelectField label={`Contato de emergência de ${person.name}`} optional value={p.emergencyContactId ?? ""} placeholder="Nenhum" options={contacts.map(c => ({ value: c.id, label: `${c.name} — ${c.phone}` }))} onChange={v => change({ emergencyContactId: v || null })} />
+    </div>
+    <Button type="submit">Salvar vínculos de {person.name}</Button>
+    {person.phone && <Button asChild variant="outline" className="ml-2"><a href={`tel:${normalizePhone(person.phone)}`}>Ligar para {person.name}</a></Button>}
+    {p.emergencyContactId && <p className="text-sm">Contato: {contacts.find(c => c.id === p.emergencyContactId)?.name ?? "Removido"} · {contacts.find(c => c.id === p.emergencyContactId)?.phone || "Telefone não cadastrado"}</p>}
+    {saved && <p role="status">Vínculos salvos neste aparelho.</p>}
+  </form>;
 }

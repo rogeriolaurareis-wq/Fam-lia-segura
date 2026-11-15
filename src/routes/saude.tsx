@@ -9,6 +9,7 @@ import { projectStockDays } from "@/lib/domain/treatment";
 import { hasErrors, validateKit, validateTreatment, type Errs } from "@/lib/domain/validate";
 import { UNITS, type KitItem, type Treatment } from "@/lib/domain/types";
 import { newId, nowIso, useStore } from "@/lib/storage/store";
+import { HealthPreparation } from "@/components/fs/HealthPreparation";
 import { pageHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/saude")({
@@ -58,9 +59,11 @@ function HealthPage() {
       <PageHeader code="M08" title="Saúde e cuidados" description="Materiais de cuidados e um registro de tratamentos já prescritos — nesta prévia, somente com dados fictícios." />
       <Ready>
         <div className="space-y-6">
-          <Note tone="attention" title="Este aplicativo não prescreve nem orienta tratamento">
+          <Note tone="attention" title="Este aplicativo não prescreve tratamento">
             Não calcula doses, não converte remédios e não compara espécies. Siga sempre a receita e a orientação do profissional de saúde ou veterinário.
           </Note>
+
+          <HealthPreparation />
 
           <Section title="Kit de materiais" actions={<AddButton onClick={() => setEditing({ kind: "kit", item: newKit() })}>Adicionar material</AddButton>}>
             {data.kit.length === 0 ? (
@@ -127,7 +130,7 @@ function HealthPage() {
 
           <PendingList
             items={[
-              "Conteúdo clínico revisado por profissionais: pendente. Nenhuma biblioteca de remédios ou orientações foi incluída.",
+              "Lista educativa de preparação incluída com fontes. Revisão clínica individualizada por profissionais: pendente.",
               "Registro de dados reais de saúde: bloqueado até haver criptografia e acesso controlado validados.",
             ]}
           />

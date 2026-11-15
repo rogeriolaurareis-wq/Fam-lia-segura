@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { CircleCheck, TriangleAlert } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { normalizePhone } from "@/lib/domain/validate";
 import { cn } from "@/lib/utils";
 
 import { ConfirmDialog } from "./page";
@@ -41,7 +42,7 @@ export function EmergencyNumbers() {
 }
 
 export function CheckInDialog({ kind, open, onOpenChange }: { kind: "ok" | "sos"; open: boolean; onOpenChange: (o: boolean) => void }) {
-  const { update } = useStore();
+  const { update, data } = useStore();
   const [note, setNote] = useState("");
   const isSos = kind === "sos";
   return (
@@ -72,6 +73,7 @@ export function CheckInDialog({ kind, open, onOpenChange }: { kind: "ok" | "sos"
       <div className="space-y-4">
         <TextField label="Observação" optional value={note} onChange={setNote} maxLength={300} hint="Ex.: onde vocês estão. Fica só neste aparelho." />
         {isSos && <EmergencyNumbers />}
+        {data.contacts.some(c => c.phone) && <div className="space-y-2"><p className="font-bold">Avisar um contato por SMS</p><p className="text-sm">Abre o aplicativo de mensagens. Confirme o envio no celular; o Família Segura não verifica entrega.</p>{data.contacts.filter(c => normalizePhone(c.phone).replace("+", "").length >= 10).map(c => <Button key={c.id} asChild variant="outline" className="w-full"><a href={`sms:${normalizePhone(c.phone)}?body=${encodeURIComponent(`Família Segura: ${isSos ? "preciso de ajuda. Entre em contato comigo." : "está tudo bem comigo."} ${note}`)}`}>Preparar SMS para {c.name}</a></Button>)}</div>}
       </div>
     </ConfirmDialog>
   );
