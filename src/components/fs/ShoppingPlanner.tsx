@@ -1,15 +1,18 @@
 import { useState, type FormEvent } from "react";
-import { Copy, Plus, ShoppingCart } from "lucide-react";
+import { Copy, Download, Plus, ShoppingCart } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { NumberField, SelectField, TextField } from "./fields";
+import { ShopAmountField } from "./ShopAmountField";
 import { Note, Section } from "./page";
 import { useStore, newId } from "@/lib/storage/store";
 import {
   SHOP_CATALOG,
   SHOP_CATEGORIES,
   SHOP_LABELS,
+  SHOP_SOURCES,
+  packageHint,
   preference,
   setSelected,
   shoppingLines,
@@ -120,11 +123,10 @@ export function ShoppingPlanner() {
         </div>
         <div className="mt-4">
           <Note tone="info" title="Sugestões ajustáveis">
-            Quantidades de alimentos e produtos são estimativas iniciais, ainda em revisão. A
-            seleção não é uma dieta completa. Confira restrições, conservação e preparo. Itens sem
-            base adequada pedem apenas a quantidade total.
+            Arroz e macarrão dividem 150 g secos por pessoa/dia; opções de café da manhã dividem 50 g. Feijão seco e pronto compartilham uma cota de leguminosas. A cota de arroz/macarrão é de acompanhamento, não de alimentação exclusiva. São estimativas editoriais ajustáveis, sem garantia de cobrir calorias ou nutrientes do dia. Metas manuais e estoques antigos foram preservados. Não há uma norma universal para todos os itens.
           </Note>
         </div>
+        <details className="my-4 rounded-lg border p-3"><summary className="cursor-pointer font-bold">De onde vêm as quantidades?</summary><p className="my-2 text-sm">Água: CDC. Leguminosas: exemplo de ração do WFP, com adaptação para produtos prontos. Higiene humanitária: UNHCR. As demais cotas, rendimentos e embalagens são estimativas do app; não são números oficiais nem atualizados automaticamente pela internet. Animais, fraldas, absorventes e necessidades especiais dependem do uso habitual. Todos os integrantes contam igualmente; ajuste às necessidades da casa.</p>{SHOP_SOURCES.map(source => <p key={source.url} className="my-2 text-sm"><a className="underline" href={source.url} target="_blank" rel="noreferrer">{source.name}</a>: {source.scope}</p>)}</details>
         <TextField
           label="Buscar nas opções"
           value={search}
@@ -184,25 +186,28 @@ export function ShoppingPlanner() {
                           {l.missing === null
                             ? "Quantidade a confirmar"
                             : l.missing > 0
-                              ? `Comprar: ${formatShopQuantity(l.missing, item.unit)}`
+                              ? `Comprar: ${formatShopQuantity(l.missing, item.unit)}${packageHint(item, l.missing, p.packageSize)}`
                               : "Sem falta neste item, pelo saldo informado."}
                         </p>
+                        {item.packageGrams && <NumberField label={`Peso útil por embalagem: ${item.name}`} suffix="g" value={p.packageSize ?? item.packageGrams} hint="Confira o rótulo. Em peixe/legumes, use o peso drenado. O número de latas é aproximado." onChange={v => { if (v !== null && Number.isFinite(v) && v > 0 && v <= 100000) save(current => ({ ...current, choices: { ...current.choices, [item.id]: { ...preference(current, item.id), packageSize: v } } })); }} />}
                         {item.note && <p className="text-sm">{item.note}</p>}
                         <details>
                           <summary className="min-h-11 cursor-pointer underline">
                             Ajustar quantidade / informar o que já tenho
                           </summary>
                           <div className="grid gap-3 sm:grid-cols-2">
-                            <NumberField
+                            <ShopAmountField
                               label={`Quantidade total: ${item.name}`}
-                              suffix={item.unit}
+                              unit={item.unit}
+                              packageSize={p.packageSize ?? item.packageGrams}
                               value={p.target}
                               onChange={(v) => edit(item.id, "target", v)}
                               hint="Opcional quando há sugestão. Em branco: recalcular pelo planejamento."
                             />
-                            <NumberField
+                            <ShopAmountField
                               label={`Já tenho: ${item.name}`}
-                              suffix={item.unit}
+                              unit={item.unit}
+                              packageSize={p.packageSize ?? item.packageGrams}
                               value={p.stock}
                               onChange={(v) => edit(item.id, "stock", v)}
                               hint="Opcional. Em branco: gerar necessidade integral, sem afirmar que seu estoque é zero."
@@ -302,6 +307,7 @@ export function ShoppingPlanner() {
               <ShoppingCart aria-hidden />
               Copiar lista para WhatsApp
             </Button>
+            <Button variant="outline" className="mt-4 sm:ml-3" onClick={async () => { try { const { shoppingPdf } = await import("@/lib/shopping-pdf"); shoppingPdf(shoppingText(plan, data.people.length)).save("familia-segura-lista-de-compras.pdf"); } catch { toast.error("Não foi possível gerar o PDF. A lista continua disponível para copiar."); } }}><Download aria-hidden />Baixar lista em PDF</Button>
             <p className="mt-2 text-sm">
               Só itens selecionados e faltantes. Sem nomes, fotos, endereços ou links comerciais.
             </p>
@@ -340,11 +346,12 @@ export function ShoppingPlanner() {
               <DialogDescription>
                 Confirme a quantidade para atualizar o saldo informado neste aparelho.
               </DialogDescription>
-              <NumberField
+              <ShopAmountField key={movement.item.id + movement.kind}
                 label="Quantidade do movimento"
                 value={amount}
                 onChange={setAmount}
-                suffix={movement.item.unit}
+                unit={movement.item.unit}
+                packageSize={preference(plan, movement.item.id).packageSize ?? movement.item.packageGrams}
               />
               {moveError && <p role="alert">{moveError}</p>}
               <div className="flex gap-2">
@@ -421,11 +428,11 @@ function CustomItemForm({
           label: value,
         }))}
       />
-      <NumberField
+      <ShopAmountField key={unit}
         label="Quantidade desejada no período"
         value={target}
         onChange={setTarget}
-        suffix={unit}
+        unit={unit}
       />
       {error && <p role="alert">{error}</p>}
       <div className="flex gap-2">

@@ -100,3 +100,40 @@ novo preenchimento. Dados acompanham o mesmo armazenamento e backup do cadastro.
 Cadastro em sequência: Salvar e adicionar outra pessoa/pet persiste o atual e abre
 um formulário vazio com novo ID. Em falha de gravação, mantém o formulário anterior.
 O botão Salvar normal continua voltando à lista.
+
+## Revisão de rede, compras e saúde — 15/11/2026
+
+- Rede: telefones pessoais opcionais no M04, telefone com DDD obrigatório no contato,
+  endereço/referência, ID da conta de destino com formato validado. ID próprio é derivado
+  no servidor da identidade autenticada, estável por conta, sem revelar o ID de autenticação.
+  Não é segredo, convite, chave de acesso, vínculo aceito nem permissão de compartilhar dados.
+- Ligar usa tel:. SMS usa sms: com texto preparado e confirmação no aplicativo do celular,
+  inclusive no diálogo de check-in/SOS. Não foram enviados SMS nem feitas ligações em testes.
+  Envio automático precisa de provedor, credenciais, orçamento e destinatários consentidos.
+  Vinculação real entre residências continua pendente; informar um ID não cria uma rede.
+- Compras: IDs e unidades canônicas antigos preservados. Feijão pronto junto às leguminosas,
+  separado por formato (seco/pronto); atum, sardinha, carne e vegetais identificados por embalagem.
+  Peso drenado/útil por embalagem editável para estimar número de latas; não se afirma peso
+  universal da lata. Leite condensado opcional, sem equivalência a leite ou fórmula infantil.
+- Arroz e macarrão compartilham estimativa de 150 g secos/pessoa/dia como acompanhamento.
+  Café da manhã compartilha 50 g entre cereal e biscoito. Leguminosas secas usam referência
+  de 60 g, prontas 180 g (adaptação editorial de rendimento), divididas se ambas selecionadas.
+  Estes parâmetros NÃO garantem dieta completa/calorias, não são plano nutricional individual.
+  Metas manuais e estoques antigos nunca são convertidos silenciosamente ou substituídos.
+- Campo de quantidade aceita 1 kg, 500 g, 1 L, 250 mL e embalagens com peso definido;
+  1 sem sufixo usa kg para massa e L para volume, com aviso visível. Não converte kg em L.
+- PDF gerado localmente a partir do mesmo texto da cópia, paginado, sem dados pessoais.
+- Saúde: guia educativo para discutir antitérmico, SRO, tratamentos existentes e materiais,
+  com fontes do Ministério da Saúde e alertas. Não prescreve doses, não indica antibiótico
+  automático, não extrapola doses humanas a animais e não calcula medicamento por moradores.
+- Fontes: CDC (água), UNHCR (higiene), WFP Pocketbook 2002 (exemplos humanitários por grupos),
+  Ministério da Saúde (DDA e dengue). Não há tabela oficial universal para todas as marcas,
+  idades, alimentos, produtos de higiene, limpeza e animais. Demais valores são editoriais.
+  As fontes são referências consultáveis, não atualização automática de consumo pela internet.
+
+Validação: 43 testes iniciais passaram, incluindo unidades incompatíveis, estoque/manual,
+porções compartilhadas, PDF multipágina, DDD/ID e SMS preparado sem envio. Navegador real:
+4 pessoas/7 dias, arroz+macarrão 2,1 kg cada; estoque 1 kg reduziu massa a comprar a 1,1 kg;
+lista copiada e PDF baixado; contato fictício salvo com telefone e atalhos tel/sms;
+guia de saúde exibido e copiado. Identidade da conta em produção ainda requer sessão
+real autenticada; não foi alegada vinculação entre contas nem entrega de mensagens.

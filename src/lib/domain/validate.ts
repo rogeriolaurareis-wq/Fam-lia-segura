@@ -58,8 +58,9 @@ export function validateContact(c: Contact): Errs<Contact> {
   if (!c.name.trim()) e.name = "Informe o nome do contato.";
   const digits = normalizePhone(c.phone).replace("+", "");
   if (!c.phone.trim()) e.phone = "Informe o telefone.";
-  else if (!/^\+?[\d\s().-]+$/.test(c.phone.trim()) || digits.length < 3 || digits.length > 15)
-    e.phone = "Telefone inválido: use apenas números (com DDD), de 3 a 15 dígitos.";
+  else if (!/^\+?[\d\s().-]+$/.test(c.phone.trim()) || digits.length < 10 || digits.length > 15)
+    e.phone = "Telefone inválido: use apenas números (com DDD), de 10 a 15 dígitos.";
+  if (c.appAccountId && !/^FS-[A-F0-9]{24}$/.test(c.appAccountId.trim().toUpperCase())) e.appAccountId = "Use o ID completo no formato FS- seguido de 24 letras/números.";
   return e;
 }
 

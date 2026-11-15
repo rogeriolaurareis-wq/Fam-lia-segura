@@ -14,6 +14,11 @@ const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status
 export async function backupApi(req:Request,env:BackupEnv):Promise<Response> {
   const id=req.headers.get('oai-authenticated-user-id');
   if(!id||id.length>256)return reply({error:'Entre com a conta autorizada para acessar o backup.'},401);
+  if(req.method==='GET' && new URL(req.url).searchParams.get('identity')==='1') {
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('familia-segura:public-reference:' + id));
+    const publicId = 'FS-' + Array.from(new Uint8Array(digest)).map(v => v.toString(16).padStart(2,'0')).join('').slice(0,24).toUpperCase();
+    return reply({ accountReference: publicId, linked: false });
+  }
   if(!env.BUCKET)return reply({error:'Backup em nuvem ainda não configurado.'},503);
   const key=`households/${encodeURIComponent(id)}/backup.json`;
   try {

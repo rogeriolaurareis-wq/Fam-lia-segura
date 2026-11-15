@@ -16,9 +16,9 @@ export const SHOP_CATEGORIES = [
 export type ShopCategory = (typeof SHOP_CATEGORIES)[number];
 export const SHOP_LABELS: Record<ShopCategory, string> = {
   agua: "Água",
-  graos: "Arroz, feijão e grãos",
+  graos: "Arroz e leguminosas (secos ou prontos)",
   massas: "Massas e café da manhã",
-  proteinas: "Proteínas",
+  proteinas: "Carnes, peixes e outras proteínas",
   conservas: "Legumes e conservas",
   frutas: "Frutas, castanhas e lanches",
   leites: "Leites e alternativas",
@@ -40,11 +40,15 @@ export interface ShopItem {
   rate: number | null;
   group?: string;
   note?: string;
+  quota?: string;
+  packageGrams?: number;
+  packageLabel?: string;
 }
 export interface ShopPreference {
   selected: boolean;
   target: number | null;
   stock: number | null;
+  packageSize?: number;
 }
 export interface ShoppingPlan {
   people: number | null;
@@ -347,14 +351,26 @@ export const SHOP_CATALOG: ShopItem[] = [
     rate: null,
   },
 ];
-// UHT and vegetable drinks use litres, without converting powder into liquid.
-for (const item of SHOP_CATALOG)
-  if (["leite-5", "leite-6", "leite-7"].includes(item.id)) {
-    item.unit = "L";
-    item.rate = null;
-    item.basis = "confirmed";
-  }
-export const CATALOG_REVISION = "2026-11-13-draft-1";
+// IDs and canonical units remain stable so existing stock is never reinterpreted.
+for (const item of SHOP_CATALOG) {
+  if (item.group === "arroz" || item.group === "massa") { item.rate = 150; item.quota = "acompanhamento"; item.note = "Estimativa editorial: 150 g secos por pessoa/dia compartilhados entre arroz e macarrão selecionados. Não é uma dieta completa."; }
+  if (item.group === "cereal" || item.group === "biscoito") { item.rate = 50; item.quota = "cafe"; }
+  if (item.group === "feijao") { item.quota = "leguminosas"; item.note = "60 g secos por pessoa/dia, compartilhados com leguminosas prontas. Referência de ração WFP; adaptação editorial para misturar formatos."; }
+  if (item.group === "legume-pronto") { item.category = "graos"; item.quota = "leguminosas"; item.rate = 180; item.note = "Produto pronto (lata, vidro ou sachê). Estimativa editorial de 180 g prontos/pessoa/dia, compartilhada com os secos. Confira o peso drenado da embalagem."; }
+  if (item.group === "proteina") { item.rate = item.id === "proteina-3" ? 30 : 60; item.note = "Porção editorial ajustável, sem prescrição nutricional. Peso pronto/drenado para conservas; peso seco para soja."; }
+  if (item.id === "proteina-0") { item.name = "Carne enlatada"; item.packageGrams = 300; item.packageLabel = "lata"; }
+  if (item.id === "proteina-1") { item.name = "Atum em lata"; item.packageGrams = 120; item.packageLabel = "lata"; }
+  if (item.id === "proteina-2") { item.name = "Sardinha em lata"; item.packageGrams = 84; item.packageLabel = "lata"; }
+  if (item.group === "conserva") { item.name = ["Milho em lata", "Ervilha em lata", "Seleta de legumes em lata", "Cenoura em conserva (vidro ou lata)"][Number(item.id.split("-").pop())]!; item.packageGrams = 170; item.packageLabel = "embalagem"; }
+  if (["leite-5", "leite-6", "leite-7"].includes(item.id)) { item.unit = "L"; item.rate = 0.2; item.basis = "person_day"; item.note = "Estimativa editorial de 200 mL/pessoa/dia. Não converte pó em líquido nem substitui alimentação infantil."; }
+}
+SHOP_CATALOG.push({ id: "leite-condensado", name: "Leite condensado", category: "leites", unit: "g", basis: "home", rate: 395, packageGrams: 395, packageLabel: "lata/caixa", note: "Opcional: uma embalagem de referência por casa, ajustável. Não substitui leite, fórmula infantil ou refeição; contém açúcar." });
+export const CATALOG_REVISION = "2026-11-15-shared-portions";
+export const SHOP_SOURCES = [
+  { name: "UNHCR — WASH in Emergencies", url: "https://emergency.unhcr.org/emergency-assistance/water-sanitation-and-hygiene/wash-emergencies", scope: "Referência humanitária de sabonete e sabão para roupas; necessidades especiais podem exigir mais." },
+  { name: "CDC — água de emergência", url: "https://www.cdc.gov/water-emergency/about/how-to-create-and-store-an-emergency-water-supply.html", scope: "Reserva de cerca de 3,8 L/pessoa/dia; ajuste ao clima e às necessidades." },
+  { name: "WFP — Emergency Field Operations Pocketbook (2002)", url: "https://log.logcluster.org/sites/default/files/2023-01/WFP%2C%20Emergency%20field%20operations%20pocketbook.pdf", scope: "Exemplos de ração humanitária por grupos, não uma tabela de consumo para cada marca ou produto. Não aplicado como dieta individual." },
+];
 export function preference(plan: ShoppingPlan, id: string): ShopPreference {
   return plan.choices[id] ?? { selected: false, target: null, stock: null };
 }
@@ -377,7 +393,8 @@ export function normalizeShopping(input: unknown): ShoppingPlan {
       typeof v !== "object" ||
       typeof v.selected !== "boolean" ||
       (v.target !== null && !nonnegative(v.target)) ||
-      (v.stock !== null && !nonnegative(v.stock))
+      (v.stock !== null && !nonnegative(v.stock)) ||
+      (v.packageSize !== undefined && (!nonnegative(v.packageSize) || v.packageSize === 0 || v.packageSize > 100000))
     )
       throw new Error("quantidade de compras inválida");
   if (!Array.isArray(p.customItems) || p.customItems.length > 500)
@@ -420,6 +437,7 @@ export interface ShopLine {
   manual: boolean;
 }
 export function shoppingLines(plan: ShoppingPlan, registeredPeople: number): ShopLine[] {
+  const selected = [...SHOP_CATALOG, ...plan.customItems].filter(i => preference(plan, i.id).selected);
   const count = plan.people ?? (registeredPeople > 0 ? registeredPeople : null);
   return [...SHOP_CATALOG, ...plan.customItems]
     .filter((i) => preference(plan, i.id).selected)
@@ -441,7 +459,7 @@ export function shoppingLines(plan: ShoppingPlan, registeredPeople: number): Sho
                 : item.basis === "home"
                   ? 1
                   : null;
-      const raw = p.target ?? (factor !== null && item.rate !== null ? factor * item.rate : null);
+      const raw = p.target ?? (factor !== null && item.rate !== null ? factor * item.rate / (item.quota ? selected.filter(i => i.quota === item.quota).length : 1) : null);
       const required =
         raw === null
           ? null
@@ -475,7 +493,8 @@ export function shoppingText(
   const lines = shoppingLines(plan, registeredPeople).filter(
     (l) => !category || l.item.category === category,
   );
-  const parts = ["LISTA DE COMPRAS", `Planejamento: ${plan.days} dias`];
+  const count = plan.people ?? (registeredPeople || null);
+  const parts = ["LISTA DE COMPRAS", `Planejamento: ${count ?? "a confirmar"} pessoa(s), ${plan.days} dias`];
   for (const cat of SHOP_CATEGORIES) {
     const group = lines.filter(
       (l) => l.item.category === cat && (l.missing === null || l.missing > 0),
@@ -484,9 +503,36 @@ export function shoppingText(
     parts.push("", SHOP_LABELS[cat].toLocaleUpperCase("pt-BR"));
     for (const l of group)
       parts.push(
-        `${l.item.name} — ${l.missing === null ? "quantidade a confirmar" : formatShopQuantity(l.missing, l.item.unit)}`,
+        `${l.item.name} — ${l.missing === null ? "quantidade a confirmar" : formatShopQuantity(l.missing, l.item.unit)}${l.missing === null ? "" : packageHint(l.item, l.missing, preference(plan, l.item.id).packageSize)}`,
       );
   }
   if (parts.length === 2) parts.push("Nenhum item faltante entre os selecionados.");
   return parts.join("\n");
+}
+
+export function packageHint(item: ShopItem, grams: number, size?: number): string {
+  const pack = size ?? item.packageGrams;
+  if (!pack || item.unit !== "g" || grams <= 0) return "";
+  return ` (aprox. ${Math.ceil(grams / pack)} ${item.packageLabel ?? "embalagem"}(s) de ${pack} g; confira peso útil/drenado)`;
+}
+/** Convert only compatible mass/volume units. A bare 1 uses the visible input unit. */
+export function parseShopAmount(text: string, base: ShopUnit, defaultUnit: ShopUnit, packageSize?: number): number | null {
+  if (!text.trim()) return null;
+  const m = /^\s*(\d+(?:[.,]\d+)?)\s*(kg|g|ml|l|un|unidades?|latas?|caixas?|pacotes?)?\s*$/i.exec(text);
+  if (!m) throw new Error("Use um número e a unidade: 1 kg, 500 g, 1 L ou 250 mL.");
+  const n = Number(m[1]!.replace(",", "."));
+  const raw = (m[2] ?? defaultUnit).toLowerCase();
+  let result: number;
+  if (/^(lata|caixa|pacote)/.test(raw)) {
+    if (!packageSize || base !== "g" || !Number.isInteger(n)) throw new Error("Defina o peso útil da embalagem e use uma quantidade inteira.");
+    result = n * packageSize;
+  } else {
+    const unit = raw === "l" ? "L" : raw === "ml" ? "mL" : raw.startsWith("un") ? "un" : raw;
+    const family = (u: string) => ["g", "kg"].includes(u) ? "mass" : ["L", "mL"].includes(u) ? "volume" : "unit";
+    if (family(unit) !== family(base)) throw new Error("Não é possível converter peso em litros. Use a unidade indicada.");
+    const scale = (u: string) => u === "kg" || u === "L" ? 1000 : 1;
+    result = n * scale(unit) / scale(base);
+  }
+  if (!Number.isFinite(result) || result > 1e9 || (base === "un" && !Number.isInteger(result))) throw new Error("Quantidade inválida.");
+  return result;
 }

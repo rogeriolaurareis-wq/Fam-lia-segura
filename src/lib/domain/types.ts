@@ -31,6 +31,7 @@ export type Sex = "" | "feminino" | "masculino" | "intersexo" | "prefiro_nao_inf
 export type Pregnancy = "" | "nao_se_aplica" | "gestante" | "amamentando";
 
 export interface Person extends Base {
+  phone?: string;
   photoDataUrl?: string;
   identificationMarks?: string;
   name: string;
@@ -153,6 +154,8 @@ export interface Home {
 }
 
 export interface Contact extends Base {
+  appAccountId?: string;
+  address?: string;
   name: string;
   phone: string;
   relation: string;
