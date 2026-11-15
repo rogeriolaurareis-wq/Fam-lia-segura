@@ -12,6 +12,8 @@ export const SHOP_CATEGORIES = [
   "limpeza",
   "animais",
   "equipamentos",
+  "utilidades",
+  "roupas",
 ] as const;
 export type ShopCategory = (typeof SHOP_CATEGORIES)[number];
 export const SHOP_LABELS: Record<ShopCategory, string> = {
@@ -27,6 +29,8 @@ export const SHOP_LABELS: Record<ShopCategory, string> = {
   limpeza: "Limpeza da casa",
   animais: "Animais",
   equipamentos: "Equipamentos",
+  utilidades: "Utilidades e iluminação de reserva",
+  roupas: "Roupas e proteção pessoal",
 };
 export type ShopUnit = "g" | "kg" | "L" | "mL" | "un";
 export type ShopBasis =
@@ -365,7 +369,64 @@ for (const item of SHOP_CATALOG) {
   if (["leite-5", "leite-6", "leite-7"].includes(item.id)) { item.unit = "L"; item.rate = 0.2; item.basis = "person_day"; item.note = "Estimativa editorial de 200 mL/pessoa/dia. Não converte pó em líquido nem substitui alimentação infantil."; }
 }
 SHOP_CATALOG.push({ id: "leite-condensado", name: "Leite condensado", category: "leites", unit: "g", basis: "home", rate: 395, packageGrams: 395, packageLabel: "lata/caixa", note: "Opcional: uma embalagem de referência por casa, ajustável. Não substitui leite, fórmula infantil ou refeição; contém açúcar." });
-export const CATALOG_REVISION = "2026-11-15-shared-portions";
+// Expanded options are opt-in: none are selected by a catalog update.
+const pantryNote = "Escolha produto industrializado cujo rótulo permita guardar fechado sem geladeira. Após abrir, siga o rótulo. Peso útil/drenado e tamanho da embalagem variam; confirme os seus.";
+const extraProteins: [string, string, number | null, number | null][] = [
+  ["frango-lata", "Frango enlatado", 60, 160],
+  ["salmao-lata", "Salmão enlatado", 60, 120],
+  ["cavalinha-lata", "Cavalinha enlatada", 60, 125],
+  ["salsicha-lata", "Salsicha em lata", 60, 180],
+  ["presunto-lata", "Presunto em conserva enlatado", 60, 300],
+  ["pate-carne", "Patê de carne enlatado", 30, 100],
+  ["pate-atum", "Patê de atum em embalagem estável", 30, 70],
+  ["jerky", "Carne desidratada pronta para consumo (jerky)", 30, null],
+  ["ervilha-texturizada", "Proteína de ervilha texturizada seca", 30, null],
+  ["soja-torrada", "Grãos de soja torrados", 30, null],
+  ["charque", "Carne-seca / charque", null, null],
+  ["bacalhau-seco", "Bacalhau seco e salgado", null, null],
+  ["peixe-seco", "Peixe seco próprio para estoque", null, null],
+  ["ovo-po", "Ovo desidratado em pó", null, null],
+  ["frango-liofilizado", "Frango liofilizado", null, null],
+];
+for (const [id, name, rate, pack] of extraProteins) SHOP_CATALOG.push({
+  id: `proteina-extra-${id}`, name, category: "proteinas", unit: "g",
+  basis: rate === null ? "confirmed" : "person_day", rate, group: "proteina",
+  note: pantryNote + (rate === null ? " Quantidade depende do produto e uso habitual. Pode exigir dessalga, água, preparo e refrigeração; confirme no rótulo antes de incluir no kit." : " Estimativa de porção ajustável, não equivalência nutricional."),
+  ...(pack ? { packageGrams: pack, packageLabel: "embalagem" } : {}),
+});
+const utilities: [string, string, ShopBasis, number, string][] = [
+  ["fosforos", "Caixa de fósforos", "home", 1, "1 unidade significa uma caixa. Manter seca, em embalagem impermeável e fora do alcance de crianças."],
+  ["velas", "Velas", "home", 4, "Quantidade inicial editorial, ajustável. Prefira lanterna; nunca deixe chama sem supervisão, perto de inflamáveis ou ao dormir. Não acenda se houver suspeita de vazamento de gás."],
+  ["isqueiro", "Isqueiro", "home", 1, "Complemento opcional. Manter fora do alcance de crianças e longe de calor. Não usar se houver suspeita de gás."],
+  ["acendedor", "Acendedor manual de fogão (piezoelétrico)", "home", 1, "Complemento opcional. Acende chama, não substitui lanterna. Não usar se houver suspeita de vazamento de gás."],
+  ["prato", "Prato para o kit", "person", 1, "Pode ser um utensílio que você já tem. Prefira uma opção prática para sua família."],
+  ["copo", "Copo ou caneca para o kit", "person", 1, "Pode separar de casa; não precisa comprar um novo."],
+  ["talheres", "Conjunto de talheres para o kit", "person", 1, "1 unidade significa um conjunto para uma pessoa."],
+  ["papel-toalha", "Rolo de papel-toalha", "home", 1, "Quantidade inicial editorial; ajuste ao uso da casa."],
+  ["filme-plastico", "Rolo de filme plástico", "home", 1, "Proteger itens conforme a necessidade."],
+  ["sacolas", "Sacolas plásticas ou sacos impermeáveis", "home", 5, "Quantidade inicial editorial para proteção e organização dos itens."],
+  ["pasta-impermeavel", "Pasta ou envelope impermeável para documentos", "home", 1, "Separe cópias de documentos, receitas e contatos em papel. Não coloque dados pessoais na lista de compras."],
+  ["mapa-papel", "Mapa local impresso", "home", 1, "Separar ou imprimir mapa da região e rotas conhecidas. Não é download automático de mapas."],
+];
+for (const [id, name, basis, rate, note] of utilities) SHOP_CATALOG.push({ id: `utilidade-${id}`, name, category: "utilidades", unit: "un", basis, rate, note });
+for (const [id, name] of [["muda", "Muda de roupa para o kit"], ["calcado", "Par de calçados confortáveis"], ["agasalho", "Agasalho adequado ao clima"]]) SHOP_CATALOG.push({ id: `roupa-${id}`, name: name!, category: "roupas", unit: "un", basis: "person", rate: 1, note: "Referência inicial por pessoa; pode separar peças que já possui. Ajuste ao clima, à idade e ao período." });
+SHOP_CATALOG.push({ id: "higiene-alcool-gel", name: "Álcool em gel para as mãos", category: "higiene", unit: "mL", basis: "confirmed", rate: null, note: "Confirme volume conforme uso habitual. Inflamável: mantenha longe de fósforos, velas e outras chamas." },
+  { id: "higiene-repelente", name: "Repelente adequado à idade", category: "higiene", unit: "mL", basis: "confirmed", rate: null, note: "Escolha produto adequado à idade e siga o rótulo; quantidade pelo uso habitual." },
+  { id: "higiene-protetor", name: "Protetor solar", category: "higiene", unit: "mL", basis: "confirmed", rate: null, note: "Quantidade pelo uso e exposição; siga o rótulo." },
+  { id: "alimento-chocolate", name: "Chocolate", category: "frutas", unit: "g", basis: "confirmed", rate: null, note: "Opcional, se faz parte dos hábitos da casa; não substitui refeições. Atenção a alergias e calor." });
+for (const item of SHOP_CATALOG) {
+  if (item.group === "proteina" && item.rate !== null) item.quota = "proteinas";
+  if (item.group === "leite") item.quota = "leites";
+  if (item.group && ["conserva", "castanha", "barra", "oleo"].includes(item.group)) item.quota = item.group;
+  if (item.id === "equipamento-3") item.category = "utilidades";
+  if (["equipamento-6", "equipamento-7"].includes(item.id)) item.category = "roupas";
+}
+export const KIT_REFERENCES = [
+  { name: "Defesa Civil do Paraná — kit de emergência pessoal", url: "https://www.defesacivil.pr.gov.br/Pagina/Kit-de-Emergencia-pessoal" },
+  { name: "Defesa Civil de Santa Catarina — plano emergencial familiar", url: "https://defesacivil.sc.gov.br/wp-content/uploads/2024/06/PLANO-EMERGENCIAL-FAMILIAR.pdf" },
+  { name: "MIDR — esclarecimento sobre preparação preventiva (07/11/2026)", url: "https://www.gov.br/mdr/pt-br/noticias/midr-esclarece-que-kit-de-emergencia-e-medida-preventiva-e-nao-tem-relacao-com-alerta-nacional/" },
+];
+export const CATALOG_REVISION = "2026-11-15-opt-in-expanded-kit";
 export const SHOP_SOURCES = [
   { name: "UNHCR — WASH in Emergencies", url: "https://emergency.unhcr.org/emergency-assistance/water-sanitation-and-hygiene/wash-emergencies", scope: "Referência humanitária de sabonete e sabão para roupas; necessidades especiais podem exigir mais." },
   { name: "CDC — água de emergência", url: "https://www.cdc.gov/water-emergency/about/how-to-create-and-store-an-emergency-water-supply.html", scope: "Reserva de cerca de 3,8 L/pessoa/dia; ajuste ao clima e às necessidades." },
@@ -421,11 +482,7 @@ export function normalizeShopping(input: unknown): ShoppingPlan {
 }
 export function setSelected(plan: ShoppingPlan, item: ShopItem, selected: boolean): ShoppingPlan {
   const choices = { ...plan.choices };
-  // One variant per group in this first implementation: quantities cannot silently multiply.
-  if (selected && item.group)
-    for (const peer of SHOP_CATALOG)
-      if (peer.group === item.group && peer.id !== item.id)
-        choices[peer.id] = { ...preference(plan, peer.id), selected: false };
+  // Each checkbox is independent. Never deselect another choice on the user's behalf.
   choices[item.id] = { ...preference(plan, item.id), selected };
   return { ...plan, choices };
 }

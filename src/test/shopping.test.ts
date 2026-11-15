@@ -27,11 +27,11 @@ describe("lista de compras", () => {
     expect(text).not.toContain("Castanha");
     expect(text).not.toContain("http");
   });
-  it("troca variante sem duplicar leite e preserva preferências da outra opção", () => {
+  it("permite mais de um leite, compartilha a porção e preserva o estoque", () => {
     let p = setSelected({ ...emptyShopping(), people: 2 }, item("leite-0"), true);
     p.choices["leite-0"]!.stock = 100;
     p = setSelected(p, item("leite-3"), true);
-    expect(shoppingLines(p, 0).map((l) => l.item.id)).toEqual(["leite-3"]);
+    expect(shoppingLines(p, 0).map((l) => l.item.id)).toEqual(["leite-0", "leite-3"]);
     expect(p.choices["leite-0"]!.stock).toBe(100);
   });
   it("não inventa consumo de animais nem mistura pó com líquido", () => {

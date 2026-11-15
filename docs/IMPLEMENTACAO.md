@@ -137,3 +137,32 @@ porções compartilhadas, PDF multipágina, DDD/ID e SMS preparado sem envio. Na
 lista copiada e PDF baixado; contato fictício salvo com telefone e atalhos tel/sms;
 guia de saúde exibido e copiado. Identidade da conta em produção ainda requer sessão
 real autenticada; não foi alegada vinculação entre contas nem entrega de mensagens.
+
+## Preferências e kit ampliado — 15/11/2026
+
+Desmarcado significa não incluir na compra; não cria pendência, não aparece em PDF
+ou cópia e não é selecionado por uma atualização do catálogo. Marcar um produto não
+mais desmarca os demais. A regra inicial de uma variante por grupo está substituída
+por seleção independente e divisão da porção padrão entre as opções marcadas.
+Estoques e metas manuais são preservados mesmo ao desmarcar/remarcar.
+
+Ampliadas proteínas enlatadas (frango, salmão, cavalinha, salsicha, presunto, patês),
+secas/desidratadas e vegetais, com notas sobre rótulo, conservação e preparo. Produtos
+com rendimento variável (charque, bacalhau, liofilizados, ovo em pó) exigem confirmação
+de quantidade. Não são declarados equivalentes nutricionais. Proteínas com estimativa
+compartilham sua porção editorial para evitar multiplicar a reserva por variedade.
+
+Adicionadas utilidades e roupas; preservados IDs/unidades dos itens existentes.
+Fósforos, velas, isqueiro, acendedor piezoelétrico, utensílios, papel-toalha, filme,
+sacolas, pasta impermeável, mapa impresso, roupas, calçados, agasalho, álcool em gel,
+repelente e protetor solar disponíveis como opções desmarcadas inicialmente.
+As quantidades iniciais de utilidades são editoriais/editáveis, não cotas oficiais.
+Documentos, fotos, receitas, remédios prescritos, dinheiro, chaves e óculos são
+lembretes para separar itens pessoais, sem gerar compra automática.
+
+Conferência com Defesa Civil PR (Kit de Emergência pessoal), Defesa Civil SC
+(Plano Emergencial Familiar) e nota MIDR de 07/11/2026. As listas são orientações
+preventivas para adaptar às necessidades; não há compra obrigatória ou alegação de
+alerta extraordinário. Fósforos/velas constam em fontes estaduais; isqueiro e acendedor
+são complementos opcionais. Lanterna preferível à chama; observações de fogo/gás e
+armazenamento longe de crianças acompanham os itens de ignição.

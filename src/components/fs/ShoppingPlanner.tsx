@@ -12,6 +12,7 @@ import {
   SHOP_CATEGORIES,
   SHOP_LABELS,
   SHOP_SOURCES,
+  KIT_REFERENCES,
   packageHint,
   preference,
   setSelected,
@@ -97,7 +98,8 @@ export function ShoppingPlanner() {
         title="Sua lista de compras"
         description="Escolha o que gosta e ajuste as quantidades. Estoque é opcional; não pedimos validade ou embalagem."
       >
-        <div className="grid gap-4 sm:grid-cols-2">
+        <Note tone="info" title="Você escolhe o que vai comprar">Só entram no cálculo, na lista, na cópia e no PDF os itens marcados. Desmarcado significa que você não quer incluir o produto; não gera cobrança ou pendência. Pode marcar várias opções, inclusive mais de uma proteína.</Note>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <NumberField
             label="Pessoas no planejamento"
             value={plan.people}
@@ -134,10 +136,14 @@ export function ShoppingPlanner() {
           placeholder="Ex.: arroz, sem lactose, sabonete"
         />
         <p className="mt-3 text-sm">
-          {items.length} opções · {lines.length} selecionada(s). Nas alternativas agrupadas, escolha
-          uma opção por vez nesta versão.
+          {items.length} opções · {lines.length} selecionada(s). Marque quantas quiser. Porções padrão de um mesmo grupo são divididas entre as opções marcadas; metas manuais são mantidas.
         </p>
       </Section>
+      <details className="rounded-xl border bg-card p-4"><summary className="cursor-pointer font-bold">Conferência do kit de emergência — fontes oficiais</summary>
+        <p className="mt-3 text-sm">Orientação preventiva, adaptada à família e aos riscos locais; não é uma ordem de compra nem sinal de desastre previsto. Listas consultadas em 15/11/2026. Elas indicam tipos de itens; as quantidades iniciais de utilidades são estimativas editáveis do app.</p>
+        <ul className="mt-3 list-disc space-y-2 pl-5 text-sm"><li>Já disponíveis nas opções: água, alimentos duráveis, higiene, suprimentos infantis e para pets, lanternas, pilhas, rádio, bateria portátil, apito, abridor de latas, roupas e proteção.</li><li>Incluídos nesta revisão: fósforos, velas, isqueiro, acendedor, utensílios, papel-toalha, filme plástico, sacolas, pasta impermeável, mapa impresso, álcool em gel, repelente e protetor solar.</li><li>Também separe o que já tem: documentos e fotos recentes, receitas e remédios prescritos (M08), contatos em papel (M04), chaves de casa e do veículo, dinheiro em espécie e óculos de uso habitual. Esses itens pessoais não são tratados como compra automática.</li><li>Lanternas são preferíveis a chamas. Guarde fósforos e isqueiros longe de crianças e materiais inflamáveis; não acenda nada se houver suspeita de vazamento de gás.</li></ul>
+        {KIT_REFERENCES.map(source => <p className="mt-2 text-sm" key={source.url}><a className="underline" href={source.url} target="_blank" rel="noreferrer">{source.name}</a></p>)}
+      </details>
       {SHOP_CATEGORIES.map((cat) => {
         const group = items.filter(
           (i) =>
